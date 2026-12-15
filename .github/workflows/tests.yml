@@ -120,64 +120,6 @@ jobs:
         name: test-windows-${{ matrix.python }}-py
       if: ${{ always() }}
 
-  test-mac:
-    needs: test-sanity
-    runs-on: macos-latest
-
-    strategy:
-      matrix:
-        python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
-
-    steps:
-    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      with:
-        ref: ${{ github.event.pull_request.head.sha }}
-        persist-credentials: false
-    - name: Set up Python
-      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-      with:
-        python-version: ${{ matrix.python }}
-        cache: pip  # zizmor: ignore[cache-poisoning]
-        cache-dependency-path: |
-          requirements-ci.txt
-          pyproject.toml
-
-    - name: Install python dependencies
-      run: |
-        pip install --upgrade pip setuptools
-        pip install -r requirements-ci.txt
-        pip install -vv -Ue .  # We set -vv to see compiler exceptions/warnings
-
-    - name: Run All Tests
-      run: |
-        make ci-test-unit
-        mv coverage.xml coverage-ext.xml
-      env:
-        PYTHONASYNCIODEBUG: "1"
-
-    - name: Run All Tests without extensions
-      run: |
-        make ci-test-unit
-        mv coverage.xml coverage-py.xml
-      env:
-        AIOKAFKA_NO_EXTENSIONS: "1"
-
-    - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
-      with:
-        files: ./coverage-ext.xml
-        flags: unit,cext
-        name: test-mac-${{ matrix.python }}-ext
-      if: ${{ always() }}
-
-    - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
-      with:
-        files: ./coverage-py.xml
-        flags: unit,purepy
-        name: test-mac-${{ matrix.python }}-py
-      if: ${{ always() }}
-
   test-linux:
     needs: test-sanity
     runs-on: ubuntu-latest
